@@ -48,5 +48,13 @@
   "devDependencies": {
     "@babel/runtime": "7.13.8",
     "typescript": "4.1.3"
+  },
+  "overrides": {
+    "webpack-dev-server": {
+      "ws": "^8.23.2"
+    },
+    "jsdom": {
+      "ws": "^7.5.15"
+    }
   }
 }
