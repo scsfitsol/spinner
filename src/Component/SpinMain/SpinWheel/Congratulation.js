@@ -2,42 +2,18 @@ import React, { useState } from "react";
 import "tailwindcss/tailwind.css";
 import { useNavigate } from "react-router-dom";
 import bgImage from "../image4.png"; // Ensure you have the image in the correct path
-import axios from "axios";
-import { baseUrl } from "../../../constant";
 
 const CongratulationsCard = (props) => {
   const { prize } = props;
   const userEmail = localStorage.getItem("email");
   const navigate = useNavigate();
   const [isVisible, setIsVisible] = useState(true);
-  const prizesValue = {
-    "25% Carbon neutral": "25",
-    "50% Carbon neutral": "50",
-    "100% Carbon neutral": "100",
-  };
 
-  const storeSpinningValue = async (val) => {
-    try {
-      if (!userEmail) {
-        localStorage.clear();
-        navigate("/");
-      }
-      await axios.post(`${baseUrl}/spinValue`, {
-        businessEmail: userEmail,
-        spinValue: val,
-      });
-      localStorage.setItem("spinValue", val);
-    } catch (err) {
-      const msg = err?.response?.data?.message;
-      alert(msg);
-      console.log(err);
-    }
-  };
-
-  const handleClose = async () => {
-    if (prize.includes("Carbon neutral")) {
-      const percent = prizesValue[prize];
-      await storeSpinningValue(percent);
+  const handleClose = () => {
+    if (!userEmail) {
+      localStorage.clear();
+      navigate("/");
+    } else if (prize.includes("Carbon neutral")) {
       navigate("/calculator");
     } else {
       localStorage.clear();

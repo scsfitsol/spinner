@@ -2,27 +2,24 @@ import React, { useState } from "react";
 import { Wheel } from "react-custom-roulette";
 import "tailwindcss/tailwind.css";
 import ConfettiExplosion from "react-confetti-explosion";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import CongratulationsCard from "./Congratulation";
 import bgImage from "../image4.png";
 import logo from "../LogoForm.png";
 import fitsol_logo from '../fitsol_logo.svg';
 import fitsol_logo2 from '../fitsol_logo2.svg';
-const totalParticipants = 100;
-const initialData = [
-  { option: "25% Carbon neutral", probability: 0.3, remaining: 30 },
-  { option: "Better luck next time", probability: 0.0, remaining: 0 },
-  { option: "1yr free access to Kyoto", probability: 0.0, remaining: 0 },
-  { option: "25% Carbon neutral", probability: 0.3, remaining: 30 },
-  {
-    option: "50% Carbon neutral",
-    probability: 0.3,
-    remaining: 30,
-  },
-  {
-    option: "100% Carbon neutral",
-    probability: 0.1,
-    remaining: 10,
-  },
+import { baseUrl } from "../../../constant";
+
+// Prize odds and remaining inventory live on the server, which draws the
+// prize; these slices only render the wheel and locate the drawn prize.
+const data = [
+  { option: "25% Carbon neutral" },
+  { option: "Better luck next time" },
+  { option: "1yr free access to Kyoto" },
+  { option: "25% Carbon neutral" },
+  { option: "50% Carbon neutral" },
+  { option: "100% Carbon neutral" },
 ];
 // const initialData = [
 //   { option: "Green kit", probability: 0.3 , remaining: 3},
@@ -48,44 +45,47 @@ const confettiProps = {
   colors: ["#041E43", "#1471BF", "#5BB4DC", "#FC027B", "#66D805"],
 };
 
-const getPrizeIndexByProbability = (data) => {
-  const random = Math.random();
-  let cumulativeProbability = 0;
-  for (let i = 0; i < data.length; i++) {
-    cumulativeProbability += data[i].probability;
-    if (random < cumulativeProbability) {
-      return i;
-    }
-  }
-  return data.length - 1;
-};
-
 export default () => {
   const [showConfetti, setShowConfetti] = useState(false);
   const [mustSpin, setMustSpin] = useState(false);
+  const [isDrawing, setIsDrawing] = useState(false);
   const [prizeNumber, setPrizeNumber] = useState(0);
   const onComplete = () => setShowConfetti(false);
-  const [data, setData] = useState(initialData);
   const [showCard, setShowCard] = useState(false);
   const [prizeText, setPrizeText] = useState(null);
+  const navigate = useNavigate();
 
-  const handleSpinClick = () => {
-    if (!mustSpin) {
-      const newPrizeNumber = getPrizeIndexByProbability(data);
-      const selectedPrize = data[newPrizeNumber];
-
-      if (selectedPrize.remaining > 0) {
-        selectedPrize.remaining -= 1;
-        setData([...data]); // Update data to reflect the remaining prizes
-        setPrizeNumber(newPrizeNumber);
-        setMustSpin(true);
-        setPrizeText(null);
-      } else {
-        // Recursively find another prize if the current prize is exhausted
-        handleSpinClick();
+  const handleSpinClick = async () => {
+    if (mustSpin || isDrawing) {
+      return;
+    }
+    const userEmail = localStorage.getItem("email");
+    if (!userEmail) {
+      localStorage.clear();
+      navigate("/");
+      return;
+    }
+    setIsDrawing(true);
+    try {
+      const res = await axios.post(`${baseUrl}/spin`, {
+        businessEmail: userEmail,
+      });
+      const drawnPrizeNumber = data.findIndex(
+        (item) => item.option === res?.data?.prize
+      );
+      if (drawnPrizeNumber === -1) {
+        alert("Something went wrong!!");
+        return;
       }
-      // setPrizeNumber(newPrizeNumber);
-      // setMustSpin(true);
+      setPrizeNumber(drawnPrizeNumber);
+      setMustSpin(true);
+      setPrizeText(null);
+    } catch (err) {
+      const msg = err?.response?.data?.message;
+      alert(msg);
+      console.log(err);
+    } finally {
+      setIsDrawing(false);
     }
   };
 
@@ -128,6 +128,7 @@ export default () => {
           </p> */}
           <button
             onClick={handleSpinClick}
+            disabled={mustSpin || isDrawing}
             className=" mx-[30%] w-[37%] mt-4 px-6 py-2 text-poppins bg-buttonColor text-black font-semibold rounded hover:bg-hoveColor"
           >
             🎡 Spin the Wheel 🎡
@@ -138,7 +139,7 @@ export default () => {
           <Wheel
             mustStartSpinning={mustSpin}
             prizeNumber={prizeNumber}
-            data={data.map((item) => ({ option: item.option }))}
+            data={data}
             onStopSpinning={() => {
               setMustSpin(false);
               setShowConfetti(true);
