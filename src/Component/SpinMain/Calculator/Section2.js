@@ -1,6 +1,25 @@
 import React, { useState, useEffect } from "react";
-const Section2 = () => {
-  const spinValue = localStorage.getItem("spinValue");
+const transportationKeys = [
+  "petrolLitres",
+  "dieselLitres",
+  "autoLpgKg",
+  "taxiKm",
+  "localBusKm",
+  "autorickshawKm",
+  "localTrainKm",
+];
+
+const domesticKeys = ["lpgCylinders", "cngCubicMetres", "electricityKwh"];
+
+const toQuantities = (keys, values) =>
+  Object.fromEntries(
+    keys.map((key, index) => {
+      const quantity = parseFloat(values[index]?.quantity);
+      return [key, Number.isFinite(quantity) ? quantity : 0];
+    })
+  );
+
+const Section2 = ({ onActivityInputsChange }) => {
   const myarr = [
     "Petrol (litres)",
     "Diesel fuel (litres)",
@@ -192,8 +211,18 @@ const Section2 = () => {
   const annualTotalEmissions = calculateAnnualTotalEmissions(
     monthlyTotalEmissions
   );
-  const offSetValue = annualTotalEmissions * (parseFloat(spinValue) / 100);
-  localStorage.setItem("offSetValue", offSetValue);
+
+  useEffect(() => {
+    if (!onActivityInputsChange) {
+      return;
+    }
+    onActivityInputsChange({
+      familyMembers: parseInt(familyMembers, 10) || 0,
+      transportation: toQuantities(transportationKeys, transportationValues),
+      domestic: toQuantities(domesticKeys, domesticValues),
+    });
+  }, [onActivityInputsChange, familyMembers, transportationValues, domesticValues]);
+
   const preventMinus = (e) => {
     if (e.code === "Minus") {
       e.preventDefault();

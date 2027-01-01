@@ -11,31 +11,29 @@ import { baseUrl } from "../../../constant";
 
 const Calculator = () => {
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const [activityInputs, setActivityInputs] = useState(null);
   const navigate = useNavigate();
   
   
+  // The server recomputes the award from these inputs and the prize it drew
+  // for this participant; the browser never submits a percent or tonnes.
   const storeOffSetValue = async () => {
     try {
       const userEmail = localStorage.getItem("email");
-      const offSetValue = localStorage.getItem("offSetValue");
-      let finalValue = offSetValue;
-      if (offSetValue){
-        const numericValue = parseFloat(offSetValue);
-        const roundedNumericValue = numericValue.toFixed(2); 
-        finalValue = roundedNumericValue;
-      }
       if (!userEmail) {
         localStorage.clear();
         navigate(
           '/'
         )
+        return;
       }
-      if (!offSetValue) {
+      if (!activityInputs) {
         alert("Something went wrong!!");
+        return;
       }
       await axios.post(`${baseUrl}/offSet`, {
         "businessEmail": userEmail,
-        "offSetValue": finalValue
+        ...activityInputs
       });
     } catch (err) {
       const msg = err?.response?.data?.message;
@@ -77,7 +75,7 @@ const Calculator = () => {
 
       <div className="px-8">
         <Section4 />
-        <Section2 />
+        <Section2 onActivityInputsChange={setActivityInputs} />
       </div>
       <button
         onClick={showModal}
